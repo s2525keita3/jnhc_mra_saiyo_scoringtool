@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>採用スコアリング設計ツール｜JNHC-MRA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{--green:#1F3864;--green-d:#1F3864;--green-dk:#16294A;--green-l:#E8EDF5;--label:#F2F5F8;--score:#EFE3C2;--rf:#F3E3DF;--rf-d:#90564E;--gold:#C9A84C;--bg:#f4f6fa;--line:#dfe4ee;--mut:#6b7280;--warn:#c0392b;}
+*{box-sizing:border-box}
+body{font-family:"Yu Gothic","Hiragino Sans",system-ui,sans-serif;margin:0;background:var(--bg);color:#1a2233;line-height:1.7}
+header{background:var(--green);color:#fff;padding:18px 22px}
+header h1{margin:0;font-size:19px}header p{margin:4px 0 0;font-size:12px;color:#C9A84C}
+.wrap{max-width:1000px;margin:0 auto;padding:22px}
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.tab{flex:1;min-width:100px;padding:11px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;color:var(--mut)}
+.tab.active{background:var(--green);color:#fff;border-color:var(--green)}
+.panel{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px}
+.panel.active{display:block}
+h2{font-size:16px;border-left:5px solid var(--green);padding-left:10px;margin:0 0 14px}
+h3{font-size:14px;color:var(--green-d);margin:18px 0 8px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+.hint{font-size:12px;color:var(--mut);font-weight:400}
+textarea,input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-family:inherit}
+textarea{min-height:70px;resize:vertical}
+.mode-sw{display:flex;gap:6px;margin-bottom:14px}
+.mode-sw button{flex:1;padding:9px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-weight:700;font-size:13px;color:var(--mut)}
+.mode-sw button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.btn{background:var(--green);color:#fff;border:none;padding:11px 20px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--green-d);border:1px solid var(--green)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.qa{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:#fafbfd}
+.qa .q{font-weight:700;font-size:13px;color:var(--green-d);margin-bottom:5px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--green);color:#fff;font-size:12px}
+.axis-block{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.axis-head{background:var(--green-l);padding:8px 12px;font-weight:700;color:var(--green-d);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.axis-body{padding:10px 12px}
+.rf{color:var(--rf-d);font-weight:700}
+.del{color:var(--warn);cursor:pointer;font-size:12px;font-weight:700;border:none;background:none}
+.add{font-size:12px;color:var(--green-d);cursor:pointer;font-weight:700;border:1px dashed var(--green);background:#fff;border-radius:6px;padding:5px 10px;margin-top:8px}
+.foot{font-size:11px;color:var(--mut);text-align:center;padding:14px}
+.bank-cat{margin-bottom:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.bank-cat-h{background:var(--green-l);padding:8px 12px;font-weight:700;color:var(--green-d);font-size:13px;display:flex;justify-content:space-between}
+.bank-item{padding:8px 12px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.bank-item input{width:auto;margin-top:3px}.bank-item .bi-body{flex:1}
+.bank-item .bi-name{font-weight:700;font-size:13px}.bank-item .bi-q{font-size:12px;color:var(--mut)}.bank-item .bi-meta{font-size:11px;color:#999}
+.toolbar{position:sticky;top:0;background:#fff;padding:10px 0;z-index:5;border-bottom:1px solid var(--line);margin-bottom:10px}
+.step-toggle{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fafbfd}
+.step-toggle input{width:auto}.step-toggle .st-name{font-weight:700;color:var(--green-d)}.step-toggle .st-desc{font-size:12px;color:var(--mut)}
+#gate{position:fixed;inset:0;background:var(--green);display:flex;align-items:center;justify-content:center;z-index:9999}
+#gate .box{background:#fff;border-radius:14px;padding:34px 30px;width:340px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#gate h2{border:none;color:var(--green-d);margin:0 0 6px;font-size:18px}#gate p{font-size:12px;color:var(--mut);margin:0 0 18px}
+#gate input{text-align:center;letter-spacing:.1em;margin-bottom:12px}#gate .err{color:var(--warn);font-size:12px;height:16px;margin-bottom:8px}
+#app{display:none}#print-area{display:none}
+@media print{body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{display:block;position:absolute;left:0;top:0;width:100%}}
+</style></head>
+<body>
+<div id="gate"><div class="box"><h2>採用スコアリング 設計</h2><p>合言葉を入力してください</p>
+<input type="password" id="gate-pw" placeholder="合言葉" autofocus><div class="err" id="gate-err"></div>
+<button class="btn" id="gate-btn" style="width:100%">入室</button></div></div>
+
+<div id="app">
+<header><h1>採用スコアリング 設計・出力ツール</h1><p>JNHC-MRA協会式7工程をベースに、理念項目を編集 → 必要な工程だけ Excel / PDF 出力</p></header>
+<div class="wrap">
+<div class="tabs">
+  <div class="tab active" data-tab="build">① 理念入力</div>
+  <div class="tab" data-tab="bank">② 項目バンク</div>
+  <div class="tab" data-tab="sheet">③ ④面接の項目編集</div>
+  <div class="tab" data-tab="steps">④ 工程の選択</div>
+  <div class="tab" data-tab="out">⑤ 出力</div>
+</div>
+
+<div class="panel active" id="build">
+  <h2>① 自社の考え方を入力（任意）</h2>
+  <p class="hint">入力すると④面接の「理念適合スコア」に反映。空のままでもOK（協会標準の7項目が初期で入っています）。</p>
+  <div class="mode-sw"><button class="on" data-mode="text">A. 文章を貼る</button><button data-mode="qa">B. 質問に答える</button></div>
+  <div id="mode-text">
+    <label>会社の理念・ミッション</label><textarea id="t-philosophy"></textarea>
+    <label>採用したい人物像</label><textarea id="t-want"></textarea>
+    <label>採用しない人（NG）</label><textarea id="t-ng"></textarea>
+    <label>その他メモ</label><textarea id="t-misc"></textarea>
+  </div>
+  <div id="mode-qa" style="display:none"></div>
+  <div class="btn-row"><button class="btn" id="gen">▶ 入力を理念項目に反映（既存に追加）</button><button class="btn ghost" id="goedit">そのまま④編集へ</button></div>
+</div>
+
+<div class="panel" id="bank">
+  <h2>② 項目バンクから追加（④面接の理念項目へ）</h2>
+  <p class="hint">協会標準＋横浜市CDPラダーを面接質問に分解した項目。チェックして追加。</p>
+  <div class="toolbar btn-row" style="margin-top:0">
+    <button class="btn" id="add-selected">＋ 選択した項目を追加</button>
+    <button class="btn ghost" id="uncheck-all">選択解除</button>
+    <span class="hint" id="bank-count" style="align-self:center"></span>
+  </div>
+  <div id="bank-list"></div>
+</div>
+
+<div class="panel" id="sheet">
+  <h2>③ ④面接「理念適合スコア」の項目編集</h2>
+  <label>会社名</label><input id="company" placeholder="株式会社○○">
+  <p class="hint">初期は協会標準の7項目。不要なら削除、②バンクや下のボタンで追加、文言・重みも編集できます。</p>
+  <div id="axes"></div>
+  <button class="add" id="add-axis">＋ 空の評価項目を追加</button>
+  <button class="add" id="reset-rinen" style="margin-left:8px">↺ 協会標準の7項目に戻す</button>
+  <h3>④面接のレッドフラグ</h3>
+  <div id="redflags"></div>
+  <button class="add" id="add-rf">＋ レッドフラグを追加</button>
+</div>
+
+<div class="panel" id="steps">
+  <h2>④ 出力する工程を選ぶ</h2>
+  <p class="hint">チェックした工程がExcel/PDFに出力されます。中身（①②③⑤⑥⑦）は協会標準で固定、④面接だけ③タブで編集した内容になります。</p>
+  <div id="step-list"></div>
+</div>
+
+<div class="panel" id="out">
+  <h2>⑤ 出力</h2>
+  <div id="out-summary"></div>
+  <div class="btn-row">
+    <button class="btn" id="exp-xlsx">⬇ Excelで出力（全工程・自動計算つき）</button>
+    <button class="btn" id="exp-pdf">🖨 PDFで出力（印刷）</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn ghost" id="save-json">⬇ 設定を保存(JSON)</button>
+    <button class="btn ghost" id="load-json">⬆ 設定を読込</button>
+    <input type="file" id="file-json" accept=".json" style="display:none">
+  </div>
+</div>
+<div class="foot">©全国訪問看護経営研究協会　渋谷慶太</div>
+</div></div>
+<div id="print-area"></div>
+
+<script>
+(function(){var _k="am5oY21yYTo6b2s=";function chk(){var val=document.getElementById('gate-pw').value.trim();try{if(btoa(val+"::ok")===_k){document.getElementById('gate').style.display='none';document.getElementById('app').style.display='block';return;}}catch(e){}document.getElementById('gate-err').textContent='合言葉が違います';document.getElementById('gate-pw').value='';}document.getElementById('gate-btn').onclick=chk;document.getElementById('gate-pw').addEventListener('keydown',function(e){if(e.key==='Enter')chk();});})();
+
+var BANK=[{"cat": "理念適合", "name": "素直さ・相談できる力", "wt": 4, "q": "予想外の事が起きて自分だけでは判断できなかった経験は?誰にどう相談しましたか?", "guide": "1:抱え込む/見栄　3:聞かれれば相談　5:自ら即相談し「わからない」を率直に言える", "src": "協会標準"}, {"cat": "理念適合", "name": "その人らしさへの眼差し", "wt": 3, "q": "印象に残る利用者を一人。病気の事以外でどんな関わりをしましたか?", "guide": "1:作業/効率の視点だけ　3:病状中心　5:やりたい事を起点に語れる", "src": "協会標準"}, {"cat": "理念適合", "name": "志望動機・共感", "wt": 3, "q": "他にも事業所がある中で、なぜ当社に応募したのか率直に教えてください", "guide": "1:語れない　3:一般的な訪問看護志望　5:理念に自分の経験を接続して語れる", "src": "協会標準"}, {"cat": "理念適合", "name": "チームで支える協働", "wt": 3, "q": "チームで難しいケースを協力して乗り越えた経験は?あなたの役割は?", "guide": "1:孤立/個人戦　3:協調はできる　5:多職種と支え合った実例を語れる", "src": "協会標準"}, {"cat": "理念適合", "name": "前向きさ・自己肯定", "wt": 3, "q": "気持ちが落ち込んだ時、どう立て直しますか。最近の例は?", "guide": "1:ネガ/他責　3:落ち着いている　5:前向きな言葉＋自己調整法がある", "src": "協会標準"}, {"cat": "理念適合", "name": "自律して動き学ぶ力", "wt": 2, "q": "この半年で\"自分から\"学んだ事・工夫した事はありますか?", "guide": "1:受け身一辺倒　3:基本は動ける　5:自ら工夫＋直近の学びがある", "src": "協会標準"}, {"cat": "理念適合", "name": "ルールと誠実さ", "wt": 2, "q": "前職で個人情報やルールで特に気をつけていた事は?", "guide": "1:軽視/悪口　3:常識的　5:約束・守秘に誠実で線引きが具体的", "src": "協会標準"}, {"cat": "基本姿勢・態度", "name": "就業ルール・時間厳守の意識", "wt": 2, "q": "前職で出勤・訪問時間や事業所のルールについて意識していた事は?遅れそうな時どうしましたか?", "guide": "1:ルーズ/言い訳　3:常識的に守る　5:事前連絡など段取りまで具体的", "src": "CDP1基本姿勢"}, {"cat": "基本姿勢・態度", "name": "訪問マナー・身だしなみ", "wt": 1, "q": "利用者宅へ伺う際、態度・言葉遣い・服装で心がけていた事は?", "guide": "1:無頓着　3:清潔感あり　5:相手目線で配慮を言語化できる", "src": "CDP1基本姿勢"}, {"cat": "基本姿勢・態度", "name": "各家庭の価値観の尊重", "wt": 2, "q": "自分とは生活スタイルや価値観が違う家庭に入る時、どう向き合いますか?", "guide": "1:批判的/拒否感　3:受け入れる　5:価値観の違いを尊重する具体例がある", "src": "CDP1基本姿勢"}, {"cat": "基本姿勢・態度", "name": "自己の健康・ストレス管理", "wt": 1, "q": "ご自身の体調やストレスの管理で習慣にしている事はありますか?", "guide": "1:無自覚　3:なんとなく管理　5:変化に気づき対処する方法を持つ", "src": "CDP1基本姿勢"}, {"cat": "倫理・権利擁護", "name": "利用者・家族の人権への気づき", "wt": 2, "q": "利用者や家族の権利・尊厳が損なわれていると感じた場面はありましたか?どう対応しましたか?", "guide": "1:気づかない　3:気づけば伝える　5:倫理的視点で気づき行動できる", "src": "CDP1倫理"}, {"cat": "コミュニケーション", "name": "利用者・家族との関係構築", "wt": 2, "q": "利用者や家族と信頼関係を築くために工夫していた事は?", "guide": "1:一方的　3:普通に会話できる　5:相手に合わせ関係を築く工夫がある", "src": "CDP1人間関係"}, {"cat": "コミュニケーション", "name": "報告・連絡・相談の実践", "wt": 3, "q": "日々の業務でどんな時に報連相していましたか?判断に迷った時の連絡は?", "guide": "1:自己判断で動く　3:聞かれれば報告　5:タイムリーに自ら報連相する", "src": "CDP1組織連携"}, {"cat": "コミュニケーション", "name": "「できない」を言える素直さ", "wt": 3, "q": "不安な事・できない事を、上司や先輩に言えた経験は?言えなかった事は?", "guide": "1:見栄で隠す　3:聞かれれば言う　5:率直に表出し助言を求められる", "src": "CDP1組織連携"}, {"cat": "コミュニケーション", "name": "協調性・職場での振る舞い", "wt": 2, "q": "チーム内で雰囲気を保つために意識していた事は?", "guide": "1:対立/我関せず　3:協調できる　5:良い雰囲気作りに能動的", "src": "CDP1基本姿勢"}, {"cat": "意思決定・家族支援", "name": "利用者の力を引き出す視点", "wt": 2, "q": "利用者のできる事・強みに着目して支援した経験は?", "guide": "1:できない事ばかり見る　3:意識はある　5:強みを引き出した具体例がある", "src": "CDP1エンパワメント"}, {"cat": "意思決定・家族支援", "name": "利用者と家族を一単位で捉える", "wt": 2, "q": "利用者本人だけでなく家族も含めて関わった経験は?", "guide": "1:本人だけ　3:家族も意識　5:家族支援を含めて語れる", "src": "CDP1家族支援"}, {"cat": "看護実践・知識技術", "name": "在宅特有の看護への理解", "wt": 2, "q": "病院看護と訪問看護の違いをどう捉えていますか?在宅で大事だと思う事は?", "guide": "1:違いが曖昧　3:一般論　5:在宅の特性を自分の言葉で語れる", "src": "CDP1知識技術"}, {"cat": "看護実践・知識技術", "name": "限られた物品・環境での工夫", "wt": 2, "q": "物品や設備が揃わない在宅環境で、工夫してケアした経験は?", "guide": "1:できない前提　3:なんとか対応　5:創意工夫の具体例がある", "src": "CDP2在宅看護過程"}, {"cat": "看護実践・知識技術", "name": "フィジカルアセスメント力", "wt": 2, "q": "利用者の異常・急変の予兆に気づいた経験は?どう判断し動きましたか?", "guide": "1:判断できない　3:指示があれば対応　5:予兆を捉え報告・対処できる", "src": "CDP1-2アセスメント"}, {"cat": "看護実践・知識技術", "name": "予測して予防的に動く力", "wt": 2, "q": "起こりうる問題を先読みして予防的に対応した経験は?", "guide": "1:後手　3:言われれば対応　5:先を読んで予防的に動ける", "src": "CDP2在宅看護過程"}, {"cat": "記録・情報管理", "name": "記録・報告書の正確さ", "wt": 1, "q": "看護記録や報告書を書く際に気をつけていた事は?", "guide": "1:雑/苦手　3:標準的　5:正確で他者に伝わる記録を意識", "src": "CDP1在宅看護過程"}, {"cat": "記録・情報管理", "name": "個人情報・守秘への意識", "wt": 2, "q": "個人情報やSNSの扱いで、前職で気をつけていた事は?", "guide": "1:軽視　3:常識的　5:具体的な線引きルールを持つ", "src": "CDP1情報管理"}, {"cat": "リスク管理", "name": "緊急時・災害時の対応意識", "wt": 2, "q": "緊急時や急変時、どう動くべきか考えていますか?経験は?", "guide": "1:思いつかない　3:基本は分かる　5:連絡・対処の手順を具体的に語れる", "src": "CDP1リスクマネジメント"}, {"cat": "学習・成長意欲", "name": "自己学習の習慣", "wt": 2, "q": "知識・技術を補うために自分でしている学習はありますか?", "guide": "1:特にない　3:必要時に学ぶ　5:多様な方法で継続的に学ぶ", "src": "CDP1自己学習"}, {"cat": "学習・成長意欲", "name": "振り返り・フィードバック受容", "wt": 3, "q": "先輩からの指摘やフィードバックをどう受け止め、活かしてきましたか?", "guide": "1:防御的/他責　3:受け入れる　5:柔軟に受け止め実践改善に繋げる", "src": "CDP1自己学習"}, {"cat": "学習・成長意欲", "name": "なりたい看護師像", "wt": 1, "q": "どんな看護師になりたいですか?関心のある領域は?", "guide": "1:語れない　3:漠然　5:目標と関心を具体的に語れる", "src": "CDP1教育研究"}, {"cat": "地域連携", "name": "多職種・他機関との連携意識", "wt": 2, "q": "ケアマネ・医師・PT/OTなど他職種とどう連携してきましたか?", "guide": "1:連携経験薄い　3:必要時連携　5:多職種を尊重し主体的に連携", "src": "CDP1地域連携"}, {"cat": "地域連携", "name": "地域への営業・関係づくり", "wt": 1, "q": "ケアマネへの挨拶など、地域での関係づくりや営業的な動きは抵抗ありますか?", "guide": "1:強い抵抗　3:必要なら　5:前向きに担える", "src": "協会標準"}, {"cat": "自律・リーダーシップ", "name": "単独・自律して動く力", "wt": 2, "q": "指示がない中で、自分で判断して動いた経験は?", "guide": "1:指示待ち　3:基本は動ける　5:自律的に判断・行動できる", "src": "CDP3基本姿勢"}, {"cat": "自律・リーダーシップ", "name": "後輩指導・教育役割", "wt": 1, "q": "後輩や新人の指導・育成に関わった経験は?どんな関わり方を?", "guide": "1:経験なし/苦手　3:聞かれれば教える　5:支援的に育成した実例がある", "src": "CDP4教育指導"}, {"cat": "自律・リーダーシップ", "name": "業務改善・提案の姿勢", "wt": 1, "q": "業務や仕組みの改善を提案・実行した経験は?", "guide": "1:現状維持　3:言われれば　5:自ら課題を見つけ提案・改善した", "src": "CDP3-4組織運営"}, {"cat": "自律・リーダーシップ", "name": "ワークライフバランス・継続意欲", "wt": 2, "q": "長く働き続けるために、ご自身で大切にしたい事は?", "guide": "1:不明確　3:なんとなく　5:継続の意欲と自己管理が明確", "src": "CDP3基本姿勢"}];
+var STEPS={"s1": {"key": "s1", "tab": "①メール", "sheet": "①メール・LINE", "title": "【① メール・公式LINE 対応評価（面接前）】", "subtitle": "採点の3原則　①迷ったら3　②「印象」でなく「言った事・した事」で付ける　③下のレッドフラグ該当は点数より優先", "info": ["候補者名", "候補者ID（任意）", "評価者", "評価日"], "scoreHead": "■ メール・LINE対応スコア（面接前のやり取り）", "items": [["① レスポンスの速さ", 2, "1:未返信/24h超　3:1営業日以内　5:即日・早い"], ["② 文章の丁寧さ・敬意", 3, "1:ぞんざい/タメ口　3:普通に丁寧　5:丁寧で温かい"], ["③ 分かりやすさ・要点", 2, "1:要領を得ない　3:伝わる　5:簡潔で的確"], ["④ 約束・日程を守る", 3, "1:遅延/変更が多い　3:守る　5:自ら先回り確認"], ["⑤ 誠実さ・素直さ", 2, "1:言い訳/横柄　3:素直　5:感謝・誠実が伝わる"]], "scoreLabel": "メール・LINE対応スコア", "redflags": [["既読スルー・未返信が常態", "柱① 報連相｜連絡が取れないと現場が回らない"], ["日程の無断変更・ドタキャン", "VALUE⑤ 約束を守る"], ["高圧的・要求過多な文面", "柱③ 否定しない／VALUE① 思いやり"], ["誤字脱字が多く内容が読めない", "利用者・家族への連絡品質に直結"], ["最初から条件・お金の話に終始", "理念より条件先行のミスマッチ兆候"]], "checks": null}, "s2": {"key": "s2", "tab": "②書類", "sheet": "②書類", "title": "【② 書類選考 評価（履歴書・職務経歴書）】", "subtitle": "採点の3原則　①迷ったら3　②事実で付ける　③レッドフラグ該当は点数より優先", "info": ["候補者名", "候補者ID（任意）", "評価者", "評価日"], "scoreHead": "■ 書類選考スコア", "items": [["① 臨床経験・基礎（訪問未経験は不問）", 2, "1:要件に不足　3:臨床の基礎あり　5:十分な臨床経験"], ["② 職歴の安定性・定着傾向", 3, "1:短期離職を繰り返す　3:標準的　5:腰を据えて働いた実績"], ["③ 志望動機・自己PRの中身", 3, "1:空欄/使い回し　3:一般的　5:訪問看護への思いが具体的"], ["④ 書類の丁寧さ・誠実さ", 1, "1:誤字/未記入が多い　3:整っている　5:丁寧で配慮がある"], ["⑤ 強み・人柄の伝わり", 1, "1:伝わらない　3:ある程度　5:人柄が魅力的に伝わる"]], "scoreLabel": "書類選考スコア", "checksHead": "■ 必須要件チェック（事実確認）", "checksNote": "◯ 満たす／△ 要確認／✕ 満たさない　※✕（特に資格・移動）は要相談", "checks": ["看護師・PT・OT・准看など必要な資格を持っているか", "移動手段の前提を満たすか（神奈川=運転免許／東京=自転車）", "勤務地への通勤が現実的か", "ブランクがあっても復帰意欲・サポートで対応できそうか"], "redflags": [["在籍1年未満の短期離職を何度も繰り返している", "定着リスクが高い"], ["空欄・未記入が多く誠実さに欠ける", "VALUE① 誠実"], ["志望動機が他社の使い回し／事業所名が違う", "志望度のミスマッチ"], ["経歴に説明が必要な不自然な空白がある", "面接で要確認"], ["条件面ばかりで理念への関心が見えない", "理念より条件先行"]]}, "s3": {"key": "s3", "tab": "③カジュアル", "sheet": "③カジュアル面談", "title": "【③ オンラインカジュアル面談 評価（服装・態度込み）】", "subtitle": "採点の3原則　①迷ったら3　②事実で付ける　③レッドフラグ該当は点数より優先", "info": ["候補者名", "候補者ID（任意）", "評価者", "評価日"], "scoreHead": "■ カジュアル面談スコア（人柄スクリーニング）", "items": [["① 表情・明るさ", 3, "柱④ 明るさが基準値｜1:暗い/無表情　3:普通　5:明るく自然な笑顔"], ["② 話しやすさ・素直さ", 3, "VALUE① 素直｜1:構えが固い/防御的　3:普通に話せる　5:素直でオープン"], ["③ 訪問看護への興味", 2, "1:興味が薄い　3:一定の興味　5:前のめりで質問もある"], ["④ 服装・身だしなみ（清潔感）", 1, "1:だらしない　3:清潔感あり　5:TPOを意識"], ["⑤ 態度・誠実さ（時間/聞く姿勢）", 1, "1:遅刻/横柄　3:普通　5:時間厳守・傾聴的"]], "scoreLabel": "カジュアル面談スコア", "redflags": [["遅刻・無断・ドタキャン", "VALUE⑤ 約束を守る"], ["画面オフ/態度が極端に悪い", "誠実さ・敬意の欠如"], ["ながら対応・不誠実", "VALUE① 誠実"], ["明らかにやる気が感じられない", "志望度のミスマッチ"], ["条件交渉ばかりで人柄が見えない", "理念より条件先行"], ["前職の愚痴・マイナスな話ばかり", "柱④ 明るさが基準値"], ["質問とズレた回答・はぐらかしが多い", "VALUE① 誠実／自己認識の懸念"]], "checks": null}, "s4": {"key": "s4", "tab": "④面接", "sheet": "④面接(本番)", "special": true}, "s5": {"key": "s5", "tab": "⑤同行", "sheet": "⑤同行訪問", "title": "【⑤ 同行訪問（体験同行）評価】", "subtitle": "見るポイント：実際の訪問現場での\"言動・態度\"で付ける。最重要は①利用者への接し方と②報連相・確認", "info": ["候補者名", "候補者ID（任意）", "評価者", "同行日", "配属エリア"], "scoreHead": "■ 同行訪問スコア（現場での実践）", "items": [["① 利用者への接し方（その人らしさ・敬意）", 3, "柱②｜1:作業的/事務的　3:丁寧　5:その人らしさを大事に自然に関わる"], ["② 報連相・確認・素直さ【最重要】", 4, "柱①｜1:勝手に動く/抱え込む　3:確認できる　5:適切に報告し「わからない」を聞ける"], ["③ 明るさ・コミュニケーション", 3, "柱④｜1:暗い/硬い　3:普通　5:利用者・家族・同行者と自然に和やか"], ["④ 学ぶ姿勢・吸収（質問・メモ）", 2, "柱⑤｜1:受け身/無関心　3:見て学ぶ　5:積極的に質問・メモ・吸収"], ["⑤ 衛生・手技の基本（観察範囲）", 2, "1:不安/雑　3:基本はできる　5:丁寧で安全"], ["⑥ チーム・多職種への姿勢", 2, "柱⑥｜1:我が道　3:協調的　5:謙虚に学び支え合える"], ["⑦ 現場のリアルへの適応（環境・距離感）", 2, "1:強い拒否反応　3:大丈夫　5:動じず自然"]], "scoreLabel": "同行訪問スコア", "checksHead": "■ 同行後の本人確認（ミスマッチ防止）", "checksNote": "◯ 前向き／△ 要フォロー／✕ 懸念（✕は率直に話す）", "checks": ["訪問看護の仕事に前向きな手応えを持てたか", "一人訪問・直行直帰のイメージが持てたか", "利用者宅の環境（清潔・におい・虫等）を受け入れられそうか", "移動（運転/自転車）に不安はないか"], "redflags": [["利用者・家族に失礼な言動／否定的態度", "柱③ 否定しない"], ["勝手な判断で動く・確認しない", "柱① 報連相｜利用者リスクに直結"], ["環境（汚れ・におい・虫）への強い拒否反応", "現場適応のミスマッチ"], ["学ぶ姿勢が見えない・上の空", "柱⑤ 自律・学ぶ"], ["ネガティブ・他責・愚痴が出る", "柱④ 明るさが基準値"], ["衛生・安全面で見過ごせない不安がある", "利用者の安全に関わる"]]}, "s6": {"key": "s6", "tab": "⑥入職まで", "sheet": "⑥入職まで", "title": "【⑥ 入職までの対応評価（内定〜入職日）】", "subtitle": "採点の3原則　①迷ったら3　②事実で付ける　③レッドフラグ該当は点数より優先", "info": ["候補者名", "候補者ID（任意）", "評価者", "評価日"], "scoreHead": "■ 入職までの対応スコア（内定〜入職日）", "items": [["① レスポンス（連絡の速さ・確実さ）", 3, "1:途絶えがち　3:普通　5:迅速・確実"], ["② 必要書類・手続きの対応", 2, "1:遅延/不備　3:期限内　5:先回りで提出"], ["③ 約束・入職日への誠実さ", 3, "1:曖昧/揺れる　3:守る　5:明確で前向き"], ["④ 要求の妥当性（過度な交渉なし）", 2, "1:過度な要求/ごね　3:常識的　5:協調的"], ["⑤ 入職への前向きさ・温度感", 2, "1:迷い/熱量低下　3:前向き　5:意欲的・楽しみにしている"]], "scoreLabel": "入職までの対応スコア", "redflags": [["連絡が途絶える", "入職辞退の典型兆候"], ["入職直前の条件交渉・翻意", "VALUE⑤ 誠実/約束"], ["ドタキャン・音信不通の兆候", "早期離職リスク"], ["他社と天秤で不誠実な対応", "信頼関係のミスマッチ"], ["過度な特別扱いの要求", "チームの公平性を崩す"]], "checks": null}, "s7": {"key": "s7", "tab": "⑦定着", "sheet": "⑦定着1か月", "title": "【⑦ 定着1か月 評価（入職後フォロー）】", "subtitle": "見るポイント：①理念が現場で実践できているか ②本人がつらくないか ③離職の兆候はないか", "info": ["候補者名", "候補者ID（任意）", "評価者", "評価日（入職1か月時点）"], "scoreHead": "■ 定着1か月スコア（理念の実践＋定着）", "items": [["① 報連相できているか", 3, "柱①｜1:抱え込む　3:できる　5:自ら相談・共有"], ["② チームに馴染んでいるか", 2, "柱⑥｜1:孤立　3:普通　5:良い関係"], ["③ 明るさ・前向きさの維持", 2, "柱④｜1:疲弊/暗い　3:安定　5:明るく前向き"], ["④ 利用者対応（その人らしさ）", 2, "柱②｜1:作業的　3:丁寧　5:その人らしさを大事に"], ["⑤ ルール・基本の遵守", 2, "VALUE⑤｜1:守れない　3:守る　5:徹底している"], ["⑥ 本人の充実度・継続意欲", 2, "1:つらそう/辞めたい兆候　3:安定　5:いきいき・続けたい"]], "scoreLabel": "定着1か月スコア", "checksHead": "■ フォロー確認（定着リスク）", "checksNote": "◯ 大丈夫／△ 要フォロー／✕ 懸念あり（✕は早急に面談）", "checks": ["困った時に相談できているか", "孤独・直行直帰がつらくないか", "移動（運転/自転車）に慣れたか", "体調・無理がないか", "利用者・同僚と良い関係か"], "redflags": [["欠勤・遅刻が増えた", "体調/メンタル/定着リスク"], ["表情が暗い・口数が減った", "早期離職の前兆"], ["相談が来ない（抱え込み）", "柱① 違反・孤立"], ["利用者/同僚とのトラブル", "定着・質のリスク"], ["「辞めたい」趣旨の発言", "即フォロー面談が必要"]]}};
+var RINEN_FULL=[["① 素直さ・相談できる力", 4, "【問い】「訪問先で予想外の事が起きて自分だけでは判断できなかった経験は？誰にどう相談しましたか？」\n【深掘り】「相談する前にためらいはありましたか？」\n【例】◎すぐ管理者に電話し状況共有・指示を仰いだ／✗自分で何とかしようとした・後で報告\n（1:抱え込む/見栄　3:聞かれれば相談　5:自ら即相談し「わからない」を率直に）"], ["② その人らしさへの眼差し", 3, "【問い】「印象に残る利用者さんを一人。病気の事以外でどんな関わりをしましたか？」\n【深掘り】「その方がしてほしかった事は何でしたか？」\n【例】◎庭の花を見たい等の希望を生活面から支えた／✗思い出せない・処置の話だけ\n（1:作業/効率の視点だけ　3:病状中心　5:やりたい事を起点に語れる）"], ["③ 自社への共感・志望動機", 3, "【問い】「他にも事業所がある中で、なぜ当社に応募したのか率直に教えてください」\n【深掘り】「理念やページで引っかかった言葉は？」\n【例】◎理念が看護観と重なった／✗家から近い・条件が良いだけ\n（1:語れない　3:一般的な訪問看護志望　5:理念に経験を接続）"], ["④ チームで支える協働", 3, "【問い】「チームで難しいケースを協力して乗り越えた経験は？あなたの役割は？」\n【深掘り】「他職種（PT/OT・ケアマネ・医師）とどう連携？」\n【例】◎カンファで共有しPTと訪問日を調整／✗基本は一人で対応\n（1:孤立/個人戦　3:協調はできる　5:多職種と支え合った実例）"], ["⑤ 前向きさ・自己肯定", 3, "【問い】「気持ちが落ち込んだ時、どう立て直しますか。最近の例は？」\n【深掘り】「人に話す方？自分で処理する方？」\n【例】◎同僚に話す・休みに回復と具体的／✗我慢する・特にない・他責\n（1:ネガ/他責　3:落ち着いている　5:前向きな言葉＋自己調整法）"], ["⑥ 自律して動き、学ぶ力", 2, "【問い】「この半年で\"自分から\"学んだ事・工夫した事はありますか？」\n【深掘り】「実践にどう活かしましたか？」\n【例】◎研修に自費参加し記録を改善／✗思いつかない・指示された事はやる\n（1:受け身一辺倒　3:基本は動ける　5:自ら工夫＋直近の学び）"], ["⑦ ルールと誠実さ", 2, "【問い】「前職で個人情報やルールで特に気をつけていた事は？」\n【深掘り】「ルールと利用者の希望がぶつかったら？」\n【例】◎SNSや家族への情報の線引きが具体的／✗前職や人の批判が中心・曖昧\n（1:軽視/悪口　3:常識的　5:約束・守秘に誠実）"]];
+var PURE={"first": [["服装・清潔感", "1:だらしない　3:清潔感あり　5:きちんとしている"], ["表情・雰囲気", "1:暗い/硬い　3:普通　5:明るく感じが良い"], ["声・話し方", "1:小さい/暗い/早口　3:普通　5:聞き取りやすく温かい"], ["態度・姿勢", "1:横柄/上の空　3:普通　5:誠実で傾聴的"]], "tech_left": ["摘便", "陰部洗浄", "おむつ交換", "CVポート管理", "穿刺（採血・点滴）", "褥瘡処置", "食事介助"], "tech_right": ["神経内科疾患", "脳梗塞後遺症", "認知症", "緩和ケア", "看取り", "心疾患（心不全等）", "呼吸不全"], "reality": ["利用者宅が清潔でない事もあるが、生活環境を受け入れて訪問できるか", "ゴキブリなど害虫が出る家もあるが、動じずに対応できるか", "困った時に自分から外部へ連絡・電話・ヘルプを出せるか（フォローは必ずする）", "「わからない事」を分からないと言えるか（勝手に動かれる方が守れない）", "直行直帰が多く一人の時間が長いが、孤独感は大丈夫か", "病院より情報が少ない中でも、利用者とコミュニケーションを取れるか", "地域活動の営業（ケアマネへ挨拶し顔を覚えてもらう等）も担えるか"], "redflags": [["人の意見・気持ちを否定する／頭ごなしな物言い", "柱③ 否定しない・VALUE① 思いやり｜心理的安全性を壊す最大のNG"], ["困りごとを一人で抱える前提・相談を面倒がる", "柱① 報連相｜一人判断は利用者リスクに直結"], ["利用者を「効率・損得・作業」でしか語らない", "柱② その人らしさ｜人生を扱う意識の欠如"], ["前職の愚痴・他責・マイナスな話ばかりで前向きさが見えない", "柱④ 明るさが基準値・VALUE④"], ["質問とズレた回答・はぐらかしが多い（QAが噛み合わない）", "VALUE① 誠実｜自己認識・コミュニケーションの懸念"], ["ルール軽視・守秘や約束への意識が低い", "VALUE⑤ ルールを守り居心地も守る"], ["受け身一辺倒で「自分で考える」姿勢が見えない", "柱⑤ 自律を阻害しない育成観"]]};
+var STEP_ORDER=['s1','s2','s3','s4','s5','s6','s7'];
+var STEP_NAMES={s1:'① メール・LINE',s2:'② 書類選考',s3:'③ カジュアル面談',s4:'④ 面接（本番）',s5:'⑤ 同行訪問',s6:'⑥ 入職まで',s7:'⑦ 定着1か月'};
+var DICT=[
+ {key:["報連相","連絡","共有"],names:["報告・連絡・相談の実践"]},
+ {key:["チーム","協調","支え合","連携"],names:["チームで支える協働"]},
+ {key:["誠実","正直","責任","ルール"],names:["ルールと誠実さ"]},
+ {key:["学ぶ","成長","向上"],names:["自律して動き学ぶ力"]},
+ {key:["在宅","訪問","利用者","自立","その人らし"],names:["その人らしさへの眼差し"]},
+ {key:["長く","定着","継続"],names:["ワークライフバランス・継続意欲"]},
+ {key:["素直","受け入れ","柔軟"],names:["素直さ・相談できる力"]},
+];
+var QUESTIONS=[{q:"会社が一番大切にしている価値観は？",target:"philosophy"},{q:"どんな人と働きたい？",target:"want"},{q:"採用したくないのはどんな人？",target:"ng"}];
+
+// MODEL: ④の理念項目＋RF、工程ON/OFF
+var MODEL=null;
+function defaultModel(){
+  var on={};STEP_ORDER.forEach(function(k){on[k]=true;});
+  return{
+    company:'',
+    axes:RINEN_FULL.map(function(r){return{name:r[0],weight:r[1],item:r[2]};}),
+    redflags:PURE.redflags.map(function(r){return{ng:r[0],why:r[1]};}),
+    stepsOn:on
+  };
+}
+MODEL=defaultModel();
+
+document.querySelectorAll('.tab').forEach(function(t){t.onclick=function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active');});t.classList.add('active');document.getElementById(t.dataset.tab).classList.add('active');if(t.dataset.tab==='out')renderOut();if(t.dataset.tab==='steps')renderSteps();};});
+function goTab(n){document.querySelector('.tab[data-tab="'+n+'"]').click();}
+document.querySelectorAll('.mode-sw button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.mode-sw button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');var m=b.dataset.mode;document.getElementById('mode-text').style.display=m==='text'?'block':'none';document.getElementById('mode-qa').style.display=m==='qa'?'block':'none';};});
+var qaWrap=document.getElementById('mode-qa');QUESTIONS.forEach(function(q){var d=document.createElement('div');d.className='qa';d.innerHTML='<div class="q">'+q.q+'</div><textarea data-target="'+q.target+'"></textarea>';qaWrap.appendChild(d);});
+function v(id){return document.getElementById(id).value||'';}
+function byName(n){for(var i=0;i<BANK.length;i++)if(BANK[i].name===n)return BANK[i];return null;}
+
+document.getElementById('gen').onclick=function(){var mode=document.querySelector('.mode-sw button.on').dataset.mode;var text='';if(mode==='text'){text=(v('t-philosophy')+' '+v('t-want')).toLowerCase();}else{qaWrap.querySelectorAll('textarea').forEach(function(t){if(t.dataset.target!=='ng')text+=' '+t.value.toLowerCase();});}
+  var added=0;DICT.forEach(function(d){if(d.key.some(function(k){return text.indexOf(k.toLowerCase())>=0;})){d.names.forEach(function(nm){if(!MODEL.axes.some(function(a){return a.name===nm;})){var b=byName(nm);if(b){MODEL.axes.push({name:b.name,weight:b.wt,item:'【問い】'+b.q+'\n（'+b.guide+'）'});added++;}}});}});
+  renderSheet();renderBank();alert(added+'項目を追加しました（既存の7項目はそのまま）');goTab('sheet');};
+document.getElementById('goedit').onclick=function(){goTab('sheet');};
+
+function renderBank(){var cats={};BANK.forEach(function(b){(cats[b.cat]=cats[b.cat]||[]).push(b);});var wrap=document.getElementById('bank-list');wrap.innerHTML='';Object.keys(cats).forEach(function(cat){var box=document.createElement('div');box.className='bank-cat';var items=cats[cat].map(function(b){var inUse=MODEL.axes.some(function(a){return a.name===b.name;});return '<label class="bank-item"><input type="checkbox" data-name="'+esc(b.name)+'" '+(inUse?'disabled':'')+'><span class="bi-body"><span class="bi-name">'+esc(b.name)+(inUse?' <span class="hint">（追加済）</span>':'')+'</span><br><span class="bi-q">'+esc(b.q)+'</span><br><span class="bi-meta">重み×'+b.wt+'｜'+esc(b.src)+'</span></span></label>';}).join('');box.innerHTML='<div class="bank-cat-h">'+esc(cat)+'<span class="hint">'+cats[cat].length+'項目</span></div>'+items;wrap.appendChild(box);});updateBankCount();wrap.querySelectorAll('input[type=checkbox]').forEach(function(c){c.onchange=updateBankCount;});}
+function updateBankCount(){var n=document.querySelectorAll('#bank-list input:checked').length;document.getElementById('bank-count').textContent=n?(n+'項目を選択中'):'';}
+document.getElementById('add-selected').onclick=function(){var checked=document.querySelectorAll('#bank-list input:checked');if(!checked.length){alert('追加する項目を選んでください');return;}checked.forEach(function(c){var b=byName(c.dataset.name);if(b&&!MODEL.axes.some(function(a){return a.name===b.name;}))MODEL.axes.push({name:b.name,weight:b.wt,item:'【問い】'+b.q+'\n（'+b.guide+'）'});});renderSheet();renderBank();goTab('sheet');};
+document.getElementById('uncheck-all').onclick=function(){document.querySelectorAll('#bank-list input:checked').forEach(function(c){c.checked=false;});updateBankCount();};
+
+function renderSheet(){var ax=document.getElementById('axes');ax.innerHTML='';if(!MODEL.axes.length)ax.innerHTML='<p class="hint">項目がありません。下のボタンで追加するか、②バンクから入れてください。</p>';
+  MODEL.axes.forEach(function(a,i){var d=document.createElement('div');d.className='axis-block';d.innerHTML='<div class="axis-head"><input value="'+esc(a.name)+'" style="font-weight:700;border:none;background:transparent;color:var(--green-d);flex:1" onchange="MODEL.axes['+i+'].name=this.value"><span>重み×<input type="number" min="1" max="5" value="'+a.weight+'" style="width:54px;display:inline-block" onchange="MODEL.axes['+i+'].weight=+this.value"> <button class="del" onclick="MODEL.axes.splice('+i+',1);renderSheet();renderBank()">削除</button></span></div><div class="axis-body"><label class="hint">面接で投げる問い＋採点の目安</label><textarea style="min-height:80px" onchange="MODEL.axes['+i+'].item=this.value">'+esc(a.item||'')+'</textarea></div>';ax.appendChild(d);});
+  var rf=document.getElementById('redflags');rf.innerHTML='';MODEL.redflags.forEach(function(r,i){var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-bottom:6px;align-items:flex-start';row.innerHTML='<span class="rf">⚑</span><div style="flex:1"><input value="'+esc(r.ng)+'" onchange="MODEL.redflags['+i+'].ng=this.value"><input value="'+esc(r.why||'')+'" placeholder="理由・紐づく理念" style="margin-top:4px;font-size:11px" onchange="MODEL.redflags['+i+'].why=this.value"></div><button class="del" onclick="MODEL.redflags.splice('+i+',1);renderSheet()">削除</button>';rf.appendChild(row);});}
+document.getElementById('add-axis').onclick=function(){MODEL.axes.push({name:"新しい評価項目",weight:2,item:"【問い】\n（1:　3:　5:）"});renderSheet();renderBank();};
+document.getElementById('reset-rinen').onclick=function(){if(confirm('理念項目を協会標準の7項目に戻します。よろしいですか？')){MODEL.axes=RINEN_FULL.map(function(r){return{name:r[0],weight:r[1],item:r[2]};});renderSheet();renderBank();}};
+document.getElementById('add-rf').onclick=function(){MODEL.redflags.push({ng:"",why:""});renderSheet();};
+
+function renderSteps(){var wrap=document.getElementById('step-list');wrap.innerHTML='';STEP_ORDER.forEach(function(k){var d=document.createElement('label');d.className='step-toggle';var special=k==='s4'?' <span class="st-desc">（理念項目は③で編集中）</span>':'';d.innerHTML='<input type="checkbox" '+(MODEL.stepsOn[k]?'checked':'')+' onchange="MODEL.stepsOn[\''+k+'\']=this.checked"><span><span class="st-name">'+STEP_NAMES[k]+'</span>'+special+'</span>';wrap.appendChild(d);});}
+
+function renderOut(){var on=STEP_ORDER.filter(function(k){return MODEL.stepsOn[k];});document.getElementById('out-summary').innerHTML='<table><tr><td style="background:var(--label);font-weight:700">会社名</td><td>'+esc(v('company')||'（未入力）')+'</td></tr><tr><td style="background:var(--label);font-weight:700">出力する工程</td><td>'+(on.length?on.map(function(k){return STEP_NAMES[k];}).join('、'):'なし')+'</td></tr><tr><td style="background:var(--label);font-weight:700">④理念項目</td><td>'+MODEL.axes.length+'項目</td></tr></table>';}
+
+// ===== ExcelJS helpers =====
+var C={green:'FF1F3864',greenD:'FF1F3864',greenDk:'FF16294A',greenL:'FFE8EDF5',label:'FFF2F5F8',score:'FFEFE3C2',rf:'FFF3E3DF',rfD:'FF90564E',gray:'FF8A8F8A',line:'FFC9CEDB',gold:'FFC9A84C'};
+function fillOf(a){return{type:'pattern',pattern:'solid',fgColor:{argb:a}};}
+function bd(){var t={style:'thin',color:{argb:C.line}};return{top:t,bottom:t,left:t,right:t};}
+var F={title:{name:'Yu Gothic',bold:true,size:14,color:{argb:'FFFFFFFF'}},sec:{name:'Yu Gothic',bold:true,size:11,color:{argb:C.greenD}},secRf:{name:'Yu Gothic',bold:true,size:11,color:{argb:C.rfD}},score:{name:'Yu Gothic',bold:true,size:12,color:{argb:C.greenDk}},label:{name:'Yu Gothic',bold:true,size:11},body:{name:'Yu Gothic',size:11},guide:{name:'Yu Gothic',size:9},gray:{name:'Yu Gothic',size:9,color:{argb:C.gray}},foot:{name:'Yu Gothic',size:8,color:{argb:C.gray}}};
+
+// 汎用工程シート生成（s1,s2,s3,s5,s6,s7）
+function buildStandardSheet(wb,st){
+  var ws=wb.addWorksheet(st.sheet);ws.columns=[{width:30},{width:8},{width:66},{width:30}];var R=0;
+  function add(a,h){var r=ws.addRow(a||[]);R++;if(h)r.height=h;return R;}
+  function c(r,cc){return ws.getCell(r,cc);}function mg(r){ws.mergeCells(r,1,r,4);}
+  add([st.title]);mg(R);c(R,1).font=F.title;c(R,1).fill=fillOf(C.green);c(R,1).alignment={vertical:'middle'};ws.getRow(R).height=26;
+  add([st.subtitle]);mg(R);c(R,1).font={name:'Yu Gothic',size:10,color:{argb:C.greenD}};c(R,1).fill=fillOf(C.label);c(R,1).alignment={wrapText:true,vertical:'middle'};
+  st.info.forEach(function(lb){add([lb,'']);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).border=bd();ws.mergeCells(R,2,R,4);});
+  add([]);
+  add([st.scoreHead]);mg(R);c(R,1).font=F.sec;c(R,1).fill=fillOf(C.greenL);
+  add(['評価項目','点','採点の目安（迷ったら3）','観察した発言・事実メモ']);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  var sStart=R+1;
+  st.items.forEach(function(it){add([it[0],'',it[2],'']);c(R,1).font=F.body;c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.guide;c(R,3).border=bd();c(R,3).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();});
+  var sEnd=R;
+  var terms=[];var wsum=0;for(var k=sStart;k<=sEnd;k++){var w=st.items[k-sStart][1];terms.push('B'+k+'*'+w);wsum+=w;}
+  add([st.scoreLabel,{formula:'IFERROR(ROUND(('+terms.join('+')+')/('+(wsum*5)+')*100,0),0)'},'/100点（自動計算）　判定→ S:85+ / A:70+ / B:55+ / C:40+ / D:40未満','']);for(var k=1;k<=4;k++){c(R,k).font=F.score;c(R,k).fill=fillOf(C.score);c(R,k).border=bd();}var scoreRow=R;
+  add([]);
+  // checks (任意)
+  var chkStart=0,chkEnd=0;
+  if(st.checks){
+    add([st.checksHead]);mg(R);c(R,1).font=F.sec;c(R,1).fill=fillOf(C.greenL);
+    add([st.checksNote]);mg(R);c(R,1).font=F.guide;c(R,1).alignment={wrapText:true,vertical:'middle'};
+    add(['確認すること','','','評価(◯△✕)']);ws.mergeCells(R,1,R,3);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+    chkStart=R+1;
+    st.checks.forEach(function(q){add([q,'','','']);ws.mergeCells(R,1,R,3);c(R,1).font=F.body;c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();c(R,4).alignment={horizontal:'center',vertical:'middle'};});
+    chkEnd=R;add([]);
+  }
+  // redflags
+  add([st.rfHead||'■ レッドフラグ（やって欲しくない事｜該当したらBで「✓ 該当」を選択）']);mg(R);c(R,1).font=F.secRf;c(R,1).fill=fillOf(C.rf);
+  add(['NG行動（観察されたら該当）','該当','理由・紐づく理念','']);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  var rfStart=R+1;
+  st.redflags.forEach(function(r){add([r[0],'',r[1],'']);c(R,1).font={name:'Yu Gothic',size:10};c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.gray;c(R,3).border=bd();c(R,3).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();});
+  var rfEnd=R;add([]);
+  // 判定
+  add(['■ 判定（自動）']);mg(R);c(R,1).font=F.sec;c(R,1).fill=fillOf(C.score);
+  add(['スコア',{formula:'B'+scoreRow},'判定',{formula:'IFERROR(IF(B'+scoreRow+'>=85,"S",IF(B'+scoreRow+'>=70,"A",IF(B'+scoreRow+'>=55,"B",IF(B'+scoreRow+'>=40,"C","D")))),"")'}]);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).font={name:'Yu Gothic',bold:true,size:12};c(R,2).border=bd();c(R,3).font=F.label;c(R,3).fill=fillOf(C.label);c(R,3).border=bd();c(R,4).font={name:'Yu Gothic',bold:true,size:12};c(R,4).border=bd();
+  add(['レッドフラグ',{formula:'COUNTIF(B'+rfStart+':B'+rfEnd+',"✓ 該当")&"件 該当"&IF(COUNTIF(B'+rfStart+':B'+rfEnd+',"✓ 該当")>0," 🔴","")'},'','']);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).font={name:'Yu Gothic',bold:true,color:{argb:C.rfD}};c(R,2).border=bd();c(R,3).border=bd();c(R,4).border=bd();
+  var chkClause='';if(st.checks){add(['確認の✕',{formula:'COUNTIF(D'+chkStart+':D'+chkEnd+',"✕")&"件 ✕"&IF(COUNTIF(D'+chkStart+':D'+chkEnd+',"✕")>0," 🔴","")'},'','']);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).border=bd();c(R,3).border=bd();c(R,4).border=bd();chkClause=',COUNTIF(D'+chkStart+':D'+chkEnd+',"✕")>0';}
+  add(['推奨アクション',{formula:'IF(OR(COUNTIF(B'+rfStart+':B'+rfEnd+',"✓ 該当")>0'+chkClause+'),"🔴 要再検討：NG該当。点数に関わらず慎重に",IF(B'+scoreRow+'>=70,"🟢 推奨",IF(B'+scoreRow+'>=55,"🟡 要確認","🔴 見送り検討")))'}]);ws.mergeCells(R,2,R,4);c(R,1).font={name:'Yu Gothic',bold:true,color:{argb:C.greenDk}};c(R,1).fill=fillOf(C.greenL);c(R,1).border=bd();c(R,2).font={name:'Yu Gothic',bold:true,color:{argb:C.greenDk}};c(R,2).fill=fillOf(C.greenL);c(R,2).border=bd();
+  add([]);
+  add(['【総合メモ】評価者所感・特記事項']);mg(R);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();
+  var ms=R+1;add(['']);add(['']);ws.mergeCells(ms,1,ms+1,4);c(ms,1).border=bd();c(ms,1).alignment={vertical:'top',wrapText:true};
+  add(['©全国訪問看護経営研究協会　渋谷慶太']);mg(R);c(R,1).font=F.foot;c(R,1).alignment={horizontal:'right'};
+}
+
+// ④面接シート（理念項目は動的）
+function buildInterviewSheet(wb){
+  var co=MODEL.company||v('company');
+  var ws=wb.addWorksheet('④面接(本番)');ws.columns=[{width:30},{width:8},{width:66},{width:30}];var R=0;
+  function add(a,h){var r=ws.addRow(a||[]);R++;if(h)r.height=h;return R;}
+  function c(r,cc){return ws.getCell(r,cc);}function mg(r){ws.mergeCells(r,1,r,4);}
+  add(['【④ オンライン面接 評価シート（'+(co||'自社理念版')+'）】']);mg(R);c(R,1).font=F.title;c(R,1).fill=fillOf(C.green);c(R,1).alignment={vertical:'middle'};ws.getRow(R).height=26;
+  add(['採点の3原則　①迷ったら3　②「印象」でなく「言った事・した事」で付ける　③レッドフラグ該当は点数より優先']);mg(R);c(R,1).font={name:'Yu Gothic',size:10,color:{argb:C.greenD}};c(R,1).fill=fillOf(C.label);c(R,1).alignment={wrapText:true,vertical:'middle'};
+  ['候補者名','候補者ID（任意）','評価者','評価日','配属エリア'].forEach(function(lb){add([lb,'']);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).border=bd();ws.mergeCells(R,2,R,4);});
+  add([]);
+  var fiHead=add(['■ 第一印象（服装・態度・雰囲気・声）']);mg(fiHead);c(fiHead,1).font=F.sec;c(fiHead,1).fill=fillOf(C.greenL);
+  add(['評価項目','点','採点の目安（迷ったら3）','メモ']);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  var fiStart=R+1;PURE.first.forEach(function(f){add([f[0],'',f[1],'']);c(R,1).font=F.body;c(R,1).border=bd();c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.guide;c(R,3).border=bd();c(R,3).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();});var fiEnd=R;
+  add(['第一印象スコア',{formula:'SUM(B'+fiStart+':B'+fiEnd+')'},'/20点（自動計算）','']);for(var k=1;k<=4;k++){c(R,k).font=F.score;c(R,k).fill=fillOf(C.score);c(R,k).border=bd();}var fiScore=R;
+  add([]);
+  var techHead=add(['■ 最初に確認：看護技術・対応領域（経験・可否）']);mg(techHead);c(techHead,1).font=F.sec;c(techHead,1).fill=fillOf(C.greenL);
+  add(['◯ 経験あり・問題なし／△ 未経験だが学ぶ意欲あり（要教育でOK）／✕ 不可・強い抵抗']);mg(R);c(R,1).font=F.guide;c(R,1).alignment={wrapText:true,vertical:'middle'};
+  add(['【手技・ケア】','','【対応領域・状態】','']);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  var techStart=R+1;var mx=Math.max(PURE.tech_left.length,PURE.tech_right.length);for(var i=0;i<mx;i++){add([PURE.tech_left[i]||'','',PURE.tech_right[i]||'','']);c(R,1).font=F.body;c(R,1).border=bd();c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.body;c(R,3).border=bd();c(R,4).border=bd();c(R,4).alignment={horizontal:'center',vertical:'middle'};}var techEnd=R;
+  add([]);
+  var realHead=add(['■ 訪問看護の現実確認（ミスマッチ防止｜NG確認）']);mg(realHead);c(realHead,1).font=F.sec;c(realHead,1).fill=fillOf(C.greenL);
+  add(['◯ 大丈夫・前向き／△ 要フォロー・要相談／✕ 難しい・強い懸念　※✕があると早期離職リスク']);mg(R);c(R,1).font=F.guide;c(R,1).alignment={wrapText:true,vertical:'middle'};
+  add(['確認すること','','','評価(◯△✕)']);ws.mergeCells(R,1,R,3);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  var realStart=R+1;PURE.reality.forEach(function(q){add([q,'','','']);ws.mergeCells(R,1,R,3);c(R,1).font=F.body;c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();c(R,4).alignment={horizontal:'center',vertical:'middle'};});var realEnd=R;
+  add([]);
+  var rnHead=add(['■ 理念適合スコア（守って欲しい＝大切にする姿勢）']);mg(rnHead);c(rnHead,1).font=F.sec;c(rnHead,1).fill=fillOf(C.greenL);
+  add(['評価項目','点','面接で投げる問い（そのまま読む）＋ 答えの例（迷ったら3）','観察した発言・事実メモ']);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  var rnStart=R+1;
+  MODEL.axes.forEach(function(a){add([a.name+'\n【×'+a.weight+'】','',a.item||'','']);ws.getRow(R).height=72;c(R,1).font={name:'Yu Gothic',bold:true,size:10};c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.guide;c(R,3).border=bd();c(R,3).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();c(R,4).alignment={vertical:'middle',wrapText:true};});var rnEnd=R;
+  var terms=[];var wsum=0;for(var k=rnStart;k<=rnEnd;k++){var w=MODEL.axes[k-rnStart].weight;terms.push('B'+k+'*'+w);wsum+=w;}
+  add(['理念適合スコア',{formula:'IFERROR(ROUND(('+terms.join('+')+')/('+(wsum*5)+')*100,0),0)'},'/100点（自動計算）　判定→ S:85+ / A:70+ / B:55+ / C:40+ / D:40未満','']);for(var k=1;k<=4;k++){c(R,k).font=F.score;c(R,k).fill=fillOf(C.score);c(R,k).border=bd();}var rnScore=R;
+  add([]);
+  var tenHead=add(['■ 転職理由・定着の見極め（自社で解決できるか）']);mg(tenHead);c(tenHead,1).font=F.sec;c(tenHead,1).fill=fillOf(C.greenL);
+  add(['評価項目','点','問い＋採点の目安（迷ったら3）','メモ']);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  add(['転職理由・課題が自社で解決できるか','','【問い】「今回の転職理由と、前職で一番大変だった課題は？」 1:自社でも再発 3:要確認 5:解決でき定着見込み','']);c(R,1).font=F.body;c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.guide;c(R,3).border=bd();c(R,3).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();var tenCell='B'+R;
+  add([]);
+  var gateHead=add(['■ 運用ゲート（実務上の必須確認｜点数とは別に判定）']);mg(gateHead);c(gateHead,1).font=F.sec;c(gateHead,1).fill=fillOf(C.greenL);
+  add(['⑧ 移動手段の現実性','','神奈川:1免許なし/2ペーパー/3月数回/4週2-4回/5毎日運転　｜　東京:1乗れない/3日常的でない/5毎日自転車','']);c(R,1).font=F.body;c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.guide;c(R,3).border=bd();c(R,3).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();var moveCell='B'+R;
+  add([]);
+  var rfHead=add(['■ レッドフラグ（やって欲しくない事｜該当したらBで「✓ 該当」を選択）']);mg(rfHead);c(rfHead,1).font=F.secRf;c(rfHead,1).fill=fillOf(C.rf);
+  add(['NG行動（観察されたら該当）','該当','理由・紐づく理念','']);for(var k=1;k<=4;k++){c(R,k).font=F.label;c(R,k).fill=fillOf(C.label);c(R,k).border=bd();}
+  var rfStart=R+1;MODEL.redflags.forEach(function(r){add([r.ng,'',r.why||'','']);c(R,1).font={name:'Yu Gothic',size:10};c(R,1).border=bd();c(R,1).alignment={vertical:'middle',wrapText:true};c(R,2).border=bd();c(R,2).alignment={horizontal:'center',vertical:'middle'};c(R,3).font=F.gray;c(R,3).border=bd();c(R,3).alignment={vertical:'middle',wrapText:true};c(R,4).border=bd();});var rfEnd=R;
+  add([]);
+  add(['■ 判定（自動）']);mg(R);c(R,1).font=F.sec;c(R,1).fill=fillOf(C.score);
+  add(['理念適合スコア',{formula:'B'+rnScore},'判定',{formula:'IFERROR(IF(B'+rnScore+'>=85,"S",IF(B'+rnScore+'>=70,"A",IF(B'+rnScore+'>=55,"B",IF(B'+rnScore+'>=40,"C","D")))),"")'}]);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).font={name:'Yu Gothic',bold:true,size:12};c(R,2).border=bd();c(R,3).font=F.label;c(R,3).fill=fillOf(C.label);c(R,3).border=bd();c(R,4).font={name:'Yu Gothic',bold:true,size:12};c(R,4).border=bd();
+  function jline(label,formula){add([label,{formula:formula},'','']);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).border=bd();c(R,3).border=bd();c(R,4).border=bd();return R;}
+  jline('第一印象','B'+fiScore+'&" /20"&IF(B'+fiScore+'<12," 🟡","")');
+  jline('転職理由・定着','IF('+tenCell+'="","（未入力）",IF('+tenCell+'<=2,"🔴 自社でも再発の懸念",IF('+tenCell+'=3,"🟡 要確認","🟢 解決でき定着見込み")))');
+  jline('看護技術の✕','(COUNTIF(B'+techStart+':B'+techEnd+',"✕")+COUNTIF(C'+techStart+':C'+techEnd+',"✕"))&"件 ✕"');
+  jline('現実確認の✕','COUNTIF(D'+realStart+':D'+realEnd+',"✕")&"件 ✕"&IF(COUNTIF(D'+realStart+':D'+realEnd+',"✕")>0," 🔴 ミスマッチ懸念","")');
+  jline('移動ゲート','IF('+moveCell+'="","（未入力）",IF('+moveCell+'<=2,"🔴 原則見送り（移動手段不可）",IF('+moveCell+'=3,"🟡 入職前に要確認","🟢 問題なし")))');
+  var rfLine=add(['レッドフラグ',{formula:'COUNTIF(B'+rfStart+':B'+rfEnd+',"✓ 該当")&"件 該当"&IF(COUNTIF(B'+rfStart+':B'+rfEnd+',"✓ 該当")>0," 🔴","")'},'','']);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();c(R,2).font={name:'Yu Gothic',bold:true,color:{argb:C.rfD}};c(R,2).border=bd();c(R,3).border=bd();c(R,4).border=bd();
+  add(['推奨アクション',{formula:'IF(OR(COUNTIF(B'+rfStart+':B'+rfEnd+',"✓ 該当")>0,COUNTIF(D'+realStart+':D'+realEnd+',"✕")>0,AND('+moveCell+'<>"",'+moveCell+'<=2),AND('+tenCell+'<>"",'+tenCell+'<=2)),"🔴 要再検討：NG該当/現実ミスマッチ/移動不可/転職理由が再発懸念。点数に関わらず慎重に",IF(B'+rnScore+'>=85,"🟢 強く推奨：理念適合が非常に高い",IF(B'+rnScore+'>=70,"🟢 推奨：次段階へ",IF(B'+rnScore+'>=55,"🟡 次段階で見極め","🔴 見送り検討"))))'}]);ws.mergeCells(R,2,R,4);c(R,1).font={name:'Yu Gothic',bold:true,color:{argb:C.greenDk}};c(R,1).fill=fillOf(C.greenL);c(R,1).border=bd();c(R,2).font={name:'Yu Gothic',bold:true,color:{argb:C.greenDk}};c(R,2).fill=fillOf(C.greenL);c(R,2).border=bd();
+  add([]);
+  add(['【総合メモ】評価者所感・特記事項（看護技術や現実確認の△✕の具体もここへ）']);mg(R);c(R,1).font=F.label;c(R,1).fill=fillOf(C.label);c(R,1).border=bd();
+  var ms=R+1;add(['']);add(['']);ws.mergeCells(ms,1,ms+1,4);c(ms,1).border=bd();c(ms,1).alignment={vertical:'top',wrapText:true};
+  add(['©全国訪問看護経営研究協会　渋谷慶太']);mg(R);c(R,1).font=F.foot;c(R,1).alignment={horizontal:'right'};
+}
+
+document.getElementById('exp-xlsx').onclick=function(){
+  if(typeof ExcelJS==='undefined'){alert('Excelライブラリ読込失敗（ネット接続が必要）');return;}
+  MODEL.company=v('company');
+  var on=STEP_ORDER.filter(function(k){return MODEL.stepsOn[k];});
+  if(!on.length){alert('出力する工程を1つ以上選んでください');return;}
+  var wb=new ExcelJS.Workbook();
+  on.forEach(function(k){if(k==='s4')buildInterviewSheet(wb);else buildStandardSheet(wb,STEPS[k]);});
+  wb.xlsx.writeBuffer().then(function(buf){var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(MODEL.company||'採用スコアリング')+'_協会式.xlsx';a.click();});
+};
+
+// PDF: 選択工程を全部HTMLで（④含む）
+document.getElementById('exp-pdf').onclick=function(){
+  MODEL.company=v('company');var co=MODEL.company;
+  var on=STEP_ORDER.filter(function(k){return MODEL.stepsOn[k];});
+  if(!on.length){alert('出力する工程を選んでください');return;}
+  var GD='#1F3864',GL='#E8EDF5',GR='#1F3864',LB='#F2F5F8',SC='#EFE3C2',RFc='#F3E3DF',RFD='#90564E';
+  function sec(t,rf){return '<div style="background:'+(rf?RFc:GL)+';color:'+(rf?RFD:GD)+';padding:5px 10px;font-weight:700;margin-top:12px;border:1px solid #cdd">'+t+'</div>';}
+  function infoTable(info){var h='<table style="width:100%;border-collapse:collapse">';for(var i=0;i<info.length;i+=2){h+='<tr><td style="border:1px solid #ccc;padding:5px;background:'+LB+';width:90px;font-weight:700">'+esc(info[i])+'</td><td style="border:1px solid #ccc;padding:5px"></td><td style="border:1px solid #ccc;padding:5px;background:'+LB+';width:70px;font-weight:700">'+esc(info[i+1]||'')+'</td><td style="border:1px solid #ccc;padding:5px"></td></tr>';}return h+'</table>';}
+  function stdHtml(st){var h='<div style="page-break-before:always"></div>';h+='<div style="background:'+GR+';color:#fff;padding:10px 14px;font-size:15px;font-weight:700">'+esc(st.title)+'　'+esc(co||'')+'</div>';h+='<div style="font-size:10px;color:'+GD+';margin:5px 0">'+esc(st.subtitle)+'</div>';h+=infoTable(st.info);
+    h+=sec(st.scoreHead);h+='<table style="width:100%;border-collapse:collapse"><tr style="background:'+LB+'"><th style="border:1px solid #ccc;padding:5px;text-align:left">評価項目</th><th style="border:1px solid #ccc;padding:5px;width:40px">点</th><th style="border:1px solid #ccc;padding:5px;text-align:left">採点の目安</th><th style="border:1px solid #ccc;padding:5px;width:80px">メモ</th></tr>';
+    st.items.forEach(function(it){h+='<tr><td style="border:1px solid #ccc;padding:5px;font-weight:700">'+esc(it[0])+'<br><span style="color:#888">×'+it[1]+'</span></td><td style="border:1px solid #ccc;padding:5px"></td><td style="border:1px solid #ccc;padding:5px;color:#555">'+esc(it[2])+'</td><td style="border:1px solid #ccc;padding:5px"></td></tr>';});
+    h+='<tr style="background:'+SC+'"><td style="border:1px solid #ccc;padding:5px;font-weight:700">'+esc(st.scoreLabel)+'</td><td style="border:1px solid #ccc;padding:5px"></td><td style="border:1px solid #ccc;padding:5px">/100点　判定→ S:85+/A:70+/B:55+/C:40+/D:40未満</td><td style="border:1px solid #ccc;padding:5px"></td></tr></table>';
+    if(st.checks){h+=sec(st.checksHead);h+='<table style="width:100%;border-collapse:collapse">';st.checks.forEach(function(q){h+='<tr><td style="border:1px solid #ccc;padding:5px">'+esc(q)+'</td><td style="border:1px solid #ccc;padding:5px;width:56px">◯△✕</td></tr>';});h+='</table>';}
+    h+=sec('■ レッドフラグ（該当に✓｜点数より優先）',true);h+='<table style="width:100%;border-collapse:collapse">';st.redflags.forEach(function(r){h+='<tr><td style="border:1px solid #ccc;padding:5px;width:36px;text-align:center">□</td><td style="border:1px solid #ccc;padding:5px">'+esc(r[0])+'</td><td style="border:1px solid #ccc;padding:5px;color:#888;width:200px">'+esc(r[1])+'</td></tr>';});h+='</table>';
+    h+=sec('■ 判定');h+='<table style="width:100%;border-collapse:collapse"><tr><td style="border:1px solid #ccc;padding:8px">スコア（　/100）　判定（　）　レッドフラグ（　件）</td></tr><tr><td style="border:1px solid #ccc;padding:14px">【総合メモ】<br><br></td></tr></table>';
+    return h;}
+  function interviewHtml(){var h='<div style="page-break-before:always"></div>';h+='<div style="background:'+GR+';color:#fff;padding:10px 14px;font-size:15px;font-weight:700">④ 面接 評価シート　'+esc(co||'')+'</div>';h+='<div style="font-size:10px;color:'+RFD+';margin:5px 0">採点の3原則：①迷ったら3 ②印象でなく言った事で付ける ③レッドフラグ該当は点数より優先</div>';h+=infoTable(['候補者名','評価者','評価日','配属']);
+    h+=sec('■ 第一印象');h+='<table style="width:100%;border-collapse:collapse"><tr style="background:'+LB+'"><th style="border:1px solid #ccc;padding:5px;text-align:left">評価項目</th><th style="border:1px solid #ccc;padding:5px;width:40px">点</th><th style="border:1px solid #ccc;padding:5px;text-align:left">採点の目安</th></tr>';PURE.first.forEach(function(f){h+='<tr><td style="border:1px solid #ccc;padding:5px">'+esc(f[0])+'</td><td style="border:1px solid #ccc;padding:5px"></td><td style="border:1px solid #ccc;padding:5px">'+esc(f[1])+'</td></tr>';});h+='<tr style="background:'+SC+'"><td style="border:1px solid #ccc;padding:5px;font-weight:700">第一印象スコア</td><td style="border:1px solid #ccc;padding:5px"></td><td style="border:1px solid #ccc;padding:5px">/20点</td></tr></table>';
+    h+=sec('■ 看護技術・対応領域（◯経験／△意欲／✕不可）');h+='<table style="width:100%;border-collapse:collapse"><tr style="background:'+LB+'"><th style="border:1px solid #ccc;padding:4px;text-align:left">手技・ケア</th><th style="border:1px solid #ccc;padding:4px;width:40px">評価</th><th style="border:1px solid #ccc;padding:4px;text-align:left">対応領域・状態</th><th style="border:1px solid #ccc;padding:4px;width:40px">評価</th></tr>';var mx=Math.max(PURE.tech_left.length,PURE.tech_right.length);for(var i=0;i<mx;i++){h+='<tr><td style="border:1px solid #ccc;padding:4px">'+esc(PURE.tech_left[i]||'')+'</td><td style="border:1px solid #ccc;padding:4px"></td><td style="border:1px solid #ccc;padding:4px">'+esc(PURE.tech_right[i]||'')+'</td><td style="border:1px solid #ccc;padding:4px"></td></tr>';}h+='</table>';
+    h+=sec('■ 現実確認（◯/△/✕）※✕は早期離職リスク');h+='<table style="width:100%;border-collapse:collapse">';PURE.reality.forEach(function(q){h+='<tr><td style="border:1px solid #ccc;padding:5px">'+esc(q)+'</td><td style="border:1px solid #ccc;padding:5px;width:56px">◯△✕</td></tr>';});h+='</table>';
+    h+=sec('■ 理念適合スコア（守って欲しい姿勢）　判定→ S:85+/A:70+/B:55+/C:40+/D:40未満');h+='<table style="width:100%;border-collapse:collapse"><tr style="background:'+LB+'"><th style="border:1px solid #ccc;padding:5px;text-align:left">評価項目（重み）</th><th style="border:1px solid #ccc;padding:5px;width:36px">点</th><th style="border:1px solid #ccc;padding:5px;text-align:left">面接で投げる問い＋採点の目安</th><th style="border:1px solid #ccc;padding:5px;width:70px">メモ</th></tr>';MODEL.axes.forEach(function(a){h+='<tr><td style="border:1px solid #ccc;padding:5px;font-weight:700">'+esc(a.name)+'<br><span style="color:#888">×'+a.weight+'</span></td><td style="border:1px solid #ccc;padding:5px"></td><td style="border:1px solid #ccc;padding:5px;white-space:pre-line;color:#444">'+esc(a.item||'')+'</td><td style="border:1px solid #ccc;padding:5px"></td></tr>';});h+='<tr style="background:'+SC+'"><td style="border:1px solid #ccc;padding:5px;font-weight:700">理念適合スコア</td><td style="border:1px solid #ccc;padding:5px"></td><td style="border:1px solid #ccc;padding:5px">/100点</td><td style="border:1px solid #ccc;padding:5px"></td></tr></table>';
+    h+=sec('■ 運用ゲート');h+='<div style="border:1px solid #ccc;padding:6px">⑧ 移動手段（　/5）　神奈川:1免許なし/3月数回/5毎日運転｜東京:1乗れない/3日常的でない/5毎日自転車</div>';
+    h+=sec('■ レッドフラグ（該当に✓）',true);h+='<table style="width:100%;border-collapse:collapse">';MODEL.redflags.forEach(function(r){h+='<tr><td style="border:1px solid #ccc;padding:5px;width:36px;text-align:center">□</td><td style="border:1px solid #ccc;padding:5px">'+esc(r.ng)+'</td><td style="border:1px solid #ccc;padding:5px;color:#888;width:200px">'+esc(r.why||'')+'</td></tr>';});h+='</table>';
+    h+=sec('■ 判定');h+='<table style="width:100%;border-collapse:collapse"><tr><td style="border:1px solid #ccc;padding:8px">理念適合（　/100）判定（　）第一印象（　/20）看護技術✕（　件）現実確認✕（　件）移動（　/5）レッドフラグ（　件）</td></tr><tr><td style="border:1px solid #ccc;padding:14px">【総合メモ】<br><br></td></tr></table>';
+    return h;}
+  var H='<div style="font-family:Yu Gothic,sans-serif;color:#1a2233;font-size:11px">';var first=true;
+  on.forEach(function(k){var part=(k==='s4')?interviewHtml():stdHtml(STEPS[k]);if(first){part=part.replace('<div style="page-break-before:always"></div>','');first=false;}H+=part;});
+  H+='<div style="font-size:9px;color:#888;text-align:right;margin-top:10px">©全国訪問看護経営研究協会　渋谷慶太</div></div>';
+  document.getElementById('print-area').innerHTML=H;window.print();
+};
+
+document.getElementById('save-json').onclick=function(){MODEL.company=v('company');var blob=new Blob([JSON.stringify(MODEL,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(MODEL.company||'採用スコアリング設定')+'.json';a.click();};
+document.getElementById('load-json').onclick=function(){document.getElementById('file-json').click();};
+document.getElementById('file-json').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);MODEL=d;if(!MODEL.stepsOn){MODEL.stepsOn={};STEP_ORDER.forEach(function(k){MODEL.stepsOn[k]=true;});}document.getElementById('company').value=MODEL.company||'';renderSheet();renderBank();renderSteps();alert('読み込みました');}catch(err){alert('読み込み失敗');}};r.readAsText(f);};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+renderSheet();renderBank();renderSteps();
+</script></body></html>
